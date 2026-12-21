@@ -1,0 +1,64 @@
+# Render Blueprint for Krikbuzz Live Backend + Managed PostgreSQL
+# IMPORTANT: Never place real API keys or passwords in this file.
+# Set secret values in the Render Dashboard after creating the blueprint.
+
+databases:
+  - name: krikbuzz-live-db
+    plan: free
+    databaseName: krikbuzz_live
+    user: krikbuzz_user
+
+services:
+  - type: web
+    name: krikbuzz-live-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: alembic upgrade head
+    # Single worker is required so the in-memory WS room manager, rate limiter,
+    # and always-live demo simulator execute exactly once per deployment instance.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: Krikbuzz Live API
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-live-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "1440"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.1-8b-instant
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: AI_TIMEOUT_SECONDS
+        value: "2.5"
+      - key: SIMULATOR_ENABLED
+        value: "true"
+      - key: SIMULATOR_INTERVAL_SECONDS
+        value: "2.8"
+      - key: DEMO_MATCH_ID
+        value: demo
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Match Admin
