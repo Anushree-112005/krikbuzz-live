@@ -18,11 +18,10 @@ A ready-to-use Blueprint is provided in [render.yaml](render.yaml).
 2. In the **Render Dashboard**, choose **New → Blueprint** and select your `krikbuzz-live` repository.
 3. Render provisions:
    - **`krikbuzz-live-db`** (Managed PostgreSQL) — connection string injected automatically into `DATABASE_URL` (auto-normalized to `postgresql+asyncpg://`).
-   - **`krikbuzz-live-api`** (Web Service):
+   - **`krikbuzz-live-api`** (Web Service, **Free** tier):
      - Root directory: `backend`
      - Build: `pip install -r requirements.txt`
-     - Pre-Deploy: `alembic upgrade head` (applies schema cleanly on every deploy)
-     - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
+     - Start: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` *(runs migrations idempotently on startup because Render Free does not support `preDeployCommand`)*
      - Health check: `/api/health`
      - `JWT_SECRET_KEY` auto-generated securely (`generateValue: true`)
 4. **Configure required secrets manually in Render Dashboard (`Environment`):**
