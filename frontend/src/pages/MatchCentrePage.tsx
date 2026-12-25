@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Navbar } from "../components/layout/Navbar";
+import { LiveBroadcastTicker } from "../components/layout/LiveBroadcastTicker";
+import { DeliveryStinger } from "../components/layout/DeliveryStinger";
+import { TiltSurface } from "../components/layout/TiltSurface";
 import { ScoreHero } from "../components/scoreboard/ScoreHero";
 import { ScorecardTabs } from "../components/scoreboard/ScorecardTabs";
 import { MatchPulsePanel } from "../components/matchpulse/MatchPulsePanel";
@@ -39,8 +42,11 @@ export function MatchCentrePage() {
   const [error, setError] = useState<string | null>(null);
   const [scoringVersion, setScoringVersion] = useState<number>(0);
   const [lifecycleBanner, setLifecycleBanner] = useState<string | null>(null);
+  const [stingerBall, setStingerBall] = useState<BallRecord | null>(null);
 
   const analyticsRefreshTimer = useRef<number | null>(null);
+  const stingerTimer = useRef<number | null>(null);
+  const bootstrapSeqRef = useRef<number>(0);
 
   const loadBootstrap = useCallback(async () => {
     setError(null);
@@ -57,7 +63,9 @@ export function MatchCentrePage() {
       const sortedBalls = mergeBalls([], ballsRes.balls);
       setBalls(sortedBalls);
       setChatMessages(mergeChatMessages([], chatRes.messages));
-      setInitialSeq(Math.max(analyticsRes.latest_seq, nextSeqFromBalls(0, sortedBalls)));
+      const highest = Math.max(analyticsRes.latest_seq, nextSeqFromBalls(0, sortedBalls));
+      bootstrapSeqRef.current = highest;
+      setInitialSeq(highest);
     } catch (err) {
       setError(extractApiError(err).message);
     } finally {
@@ -70,6 +78,9 @@ export function MatchCentrePage() {
     return () => {
       if (analyticsRefreshTimer.current !== null) {
         window.clearTimeout(analyticsRefreshTimer.current);
+      }
+      if (stingerTimer.current !== null) {
+        window.clearTimeout(stingerTimer.current);
       }
     };
   }, [loadBootstrap]);
@@ -93,6 +104,17 @@ export function MatchCentrePage() {
       if (event.type === "ball") {
         setBalls((prev) => mergeBalls(prev, [event]));
         scheduleAnalyticsRefresh();
+        // Trigger broadcast stinger ONLY for real live balls arriving after initial bootstrap
+        if (
+          event.seq > bootstrapSeqRef.current &&
+          (event.is_wicket || event.runs_off_bat === 6 || event.runs_off_bat === 4)
+        ) {
+          setStingerBall(event);
+          if (stingerTimer.current !== null) {
+            window.clearTimeout(stingerTimer.current);
+          }
+          stingerTimer.current = window.setTimeout(() => setStingerBall(null), 2600);
+        }
         return;
       }
       if (event.type === "commentary_update") {
@@ -124,12 +146,14 @@ export function MatchCentrePage() {
           setLifecycleBanner(event.message);
         }
         scheduleAnalyticsRefresh();
+        api.listMatches().then((res) => setMatches(res.matches)).catch(() => {});
         return;
       }
       if (event.type === "match_reset") {
         setBalls([]);
         setLifecycleBanner(event.message || "New live demo cycle started.");
         scheduleAnalyticsRefresh();
+        api.listMatches().then((res) => setMatches(res.matches)).catch(() => {});
         window.setTimeout(() => setLifecycleBanner(null), 5000);
       }
     },
@@ -148,8 +172,9 @@ export function MatchCentrePage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar wsStatus={socket.status} lastSeq={socket.lastSeq} isStale={socket.isStale} />
+      <DeliveryStinger ball={stingerBall} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6">
         {lifecycleBanner && (
           <div
             role="status"
@@ -176,24 +201,38 @@ export function MatchCentrePage() {
           </div>
         ) : (
           <>
-            <ScoreHero match={activeMatch} analytics={analytics} />
+            <LiveBroadcastTicker match={activeMatch} analytics={analytics} balls={balls} />
+            <TiltSurface maxTilt={4.5} className="rounded-[1.25rem]">
+              <ScoreHero match={activeMatch} analytics={analytics} />
+            </TiltSurface>
 
             {/* Main 12-column responsive stadium workspace */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-6 lg:col-span-8">
-                <MatchPulsePanel analytics={analytics} />
-                <AskMatchPanel matchId={matchId} />
+                <TiltSurface maxTilt={3.2} className="rounded-2xl">
+                  <MatchPulsePanel analytics={analytics} />
+                </TiltSurface>
+                <TiltSurface maxTilt={2.6} className="rounded-2xl">
+                  <AskMatchPanel
+                    matchId={matchId}
+                    target={analytics?.target ?? activeMatch?.target ?? null}
+                    battingTeam={analytics?.batting_team ?? null}
+                  />
+                </TiltSurface>
                 <ScorecardTabs analytics={analytics} />
               </div>
 
               <div className="space-y-6 lg:col-span-4">
                 <BallVisionFeed balls={balls} isLoading={loading} />
-                <PredictXPanel
-                  matchId={matchId}
-                  analytics={analytics}
-                  balls={balls}
-                  scoringVersion={scoringVersion}
-                />
+                <TiltSurface maxTilt={2.8} className="rounded-2xl">
+                  <PredictXPanel
+                    matchId={matchId}
+                    match={activeMatch}
+                    analytics={analytics}
+                    balls={balls}
+                    scoringVersion={scoringVersion}
+                  />
+                </TiltSurface>
                 <StadiumChatPanel
                   matchId={matchId}
                   messages={chatMessages}

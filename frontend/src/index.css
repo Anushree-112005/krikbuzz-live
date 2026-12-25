@@ -3,21 +3,21 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-stadium-navy: #081426;
-  --color-stadium-midnight: #0c1d35;
-  --color-stadium-emerald: #0a2e28;
-  --color-stadium-border: #233856;
+  --color-stadium-navy: #061224;
+  --color-stadium-midnight: #0c1f3c;
+  --color-stadium-emerald: #063d31;
   --color-pulse-lime: #b4ff39;
-  --color-pulse-cyan: #22d3ee;
-  --color-warm-white: #f8faf4;
+  --color-pulse-cyan: #00e5ff;
+  --color-pulse-amber: #ffb800;
+  --color-pulse-coral: #ff3e6c;
+  --color-warm-white: #f9fff8;
 }
 
 @layer base {
   html {
-    /* Fallback gradient lives on html so body's fixed pseudo-elements paint above it cleanly */
-    background: linear-gradient(175deg, #0b1c33 0%, #09182c 45%, #071e24 80%, #071522 100%);
+    background: linear-gradient(170deg, #0a1f3d 0%, #07192f 44%, #052626 78%, #061426 100%);
     background-attachment: fixed;
-    color: #f8faf4;
+    color: #f9fff8;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -25,34 +25,9 @@
   body {
     position: relative;
     min-height: 100vh;
-    color: #f8faf4;
+    color: #f9fff8;
     background: transparent;
-  }
-
-  /* Fixed photorealistic cricket stadium background (visible behind transparent body & cards) */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background-image: url("/stadium-night.jpg");
-    background-size: cover;
-    background-position: center 40%;
-    background-repeat: no-repeat;
-    transform: translateZ(0);
-    pointer-events: none;
-  }
-
-  /* Single balanced ~42-55% navy overlay + subtle edge vignette keeping floodlights, stands & pitch vivid */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse 95% 65% at 50% 45%, rgba(6, 18, 34, 0.22) 0%, rgba(5, 14, 28, 0.46) 70%, rgba(4, 10, 22, 0.64) 100%),
-      linear-gradient(180deg, rgba(6, 18, 36, 0.34) 0%, rgba(6, 18, 34, 0.16) 50%, rgba(4, 16, 24, 0.38) 100%);
+    overflow-x: hidden;
   }
 
   :focus-visible {
@@ -61,123 +36,268 @@
   }
 }
 
+/* Interactive multi-plane 3D stadium stage */
+.stadium-stage-3d {
+  perspective: 1050px;
+  perspective-origin: 50% 42%;
+  transform-style: preserve-3d;
+}
+
+.stadium-photo-layer {
+  background-image: url("/stadium-3d.jpg"), url("/stadium-night.jpg");
+  background-size: cover;
+  background-position: center 44%;
+  background-repeat: no-repeat;
+  filter: saturate(1.22) contrast(1.06);
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.stadium-beams-layer {
+  background:
+    conic-gradient(from 148deg at 10% 12%, transparent 0deg, rgba(0, 229, 255, 0.24) 11deg, rgba(180, 255, 57, 0.12) 22deg, transparent 36deg),
+    conic-gradient(from 176deg at 90% 12%, transparent 0deg, rgba(180, 255, 57, 0.22) 11deg, rgba(0, 229, 255, 0.14) 24deg, transparent 38deg),
+    radial-gradient(ellipse 48% 36% at 50% 20%, rgba(224, 255, 255, 0.14), transparent 70%);
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.stadium-scrim-layer {
+  background:
+    radial-gradient(ellipse 92% 62% at 50% 48%, rgba(4, 15, 30, 0.1) 0%, rgba(4, 12, 26, 0.34) 68%, rgba(3, 8, 18, 0.56) 100%),
+    linear-gradient(180deg, rgba(5, 16, 34, 0.28) 0%, rgba(4, 14, 28, 0.08) 48%, rgba(4, 18, 26, 0.34) 100%);
+}
+
+/* Vibrant floating 3D parallax orbs & motes */
+.stadium-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(2px);
+  mix-blend-mode: screen;
+}
+
+.stadium-orb-lime {
+  width: 220px;
+  height: 220px;
+  left: -40px;
+  top: 26%;
+  background: radial-gradient(circle, rgba(180, 255, 57, 0.22), rgba(16, 185, 129, 0.06) 55%, transparent 75%);
+}
+
+.stadium-orb-cyan {
+  width: 260px;
+  height: 260px;
+  right: -60px;
+  top: 18%;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.26), rgba(14, 165, 233, 0.08) 55%, transparent 75%);
+}
+
+.stadium-orb-gold {
+  width: 190px;
+  height: 190px;
+  left: 36%;
+  bottom: 4%;
+  background: radial-gradient(circle, rgba(255, 184, 0, 0.16), rgba(255, 62, 108, 0.06) 55%, transparent 75%);
+}
+
+@keyframes stadiumMoteDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(22px, -32px, 0) scale(1.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-14px, -64px, 0) scale(0.95);
+    opacity: 0.3;
+  }
+}
+
+.stadium-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(0, 229, 255, 0.15) 60%, transparent 75%);
+  animation: stadiumMoteDrift 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.stadium-mote-1 {
+  width: 8px;
+  height: 8px;
+  left: 16%;
+  top: 30%;
+  animation-duration: 11s;
+}
+
+.stadium-mote-2 {
+  width: 6px;
+  height: 6px;
+  left: 74%;
+  top: 24%;
+  animation-duration: 15s;
+  animation-delay: -3s;
+}
+
+.stadium-mote-3 {
+  width: 9px;
+  height: 9px;
+  left: 44%;
+  top: 68%;
+  background: radial-gradient(circle, rgba(180, 255, 57, 0.95), rgba(16, 185, 129, 0.1) 60%, transparent 75%);
+  animation-duration: 17s;
+  animation-delay: -7s;
+}
+
+.stadium-mote-4 {
+  width: 6px;
+  height: 6px;
+  left: 86%;
+  top: 58%;
+  background: radial-gradient(circle, rgba(255, 184, 0, 0.9), rgba(255, 62, 108, 0.08) 60%, transparent 75%);
+  animation-duration: 14s;
+  animation-delay: -2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stadium-mote {
+    animation: none;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Base translucent elevated stadium surface */
+/* Vibrant high-contrast 3D glass surfaces */
 .stadium-card {
   position: relative;
-  background: linear-gradient(160deg, rgba(9, 23, 42, 0.64) 0%, rgba(6, 17, 32, 0.72) 100%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(125, 175, 225, 0.36);
+  background: linear-gradient(155deg, rgba(10, 28, 56, 0.66) 0%, rgba(5, 18, 36, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 210, 255, 0.45);
   border-radius: 1rem;
   box-shadow:
-    0 18px 42px -18px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: border-color 220ms ease, box-shadow 220ms ease;
+    0 24px 50px -18px rgba(0, 0, 0, 0.8),
+    0 0 32px -14px rgba(0, 229, 255, 0.25),
+    0 1px 0 rgba(255, 255, 255, 0.24) inset;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .stadium-card:hover {
-  border-color: rgba(148, 200, 255, 0.56);
+  border-color: rgba(180, 255, 57, 0.68);
+  box-shadow:
+    0 28px 58px -18px rgba(0, 0, 0, 0.85),
+    0 0 38px -12px rgba(180, 255, 57, 0.34),
+    0 1px 0 rgba(255, 255, 255, 0.32) inset;
 }
 
-/* Scoreboard Hero: translucent dark-emerald glass framing the live stadium pitch behind it */
+/* Scoreboard Hero: electric emerald-to-cyan showcase framing the 3D stadium bowl */
 .stadium-hero {
   position: relative;
   overflow: hidden;
   border-radius: 1.25rem;
   background:
-    radial-gradient(ellipse 65% 85% at 15% 0%, rgba(180, 255, 57, 0.12), transparent 55%),
-    radial-gradient(ellipse 60% 80% at 88% 0%, rgba(34, 211, 238, 0.14), transparent 58%),
-    linear-gradient(135deg, rgba(7, 23, 42, 0.58) 0%, rgba(6, 28, 30, 0.48) 52%, rgba(7, 22, 40, 0.62) 100%);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-  border: 1px solid rgba(110, 231, 183, 0.42);
+    radial-gradient(ellipse 68% 88% at 14% 0%, rgba(180, 255, 57, 0.24), transparent 54%),
+    radial-gradient(ellipse 64% 84% at 88% 0%, rgba(0, 229, 255, 0.26), transparent 56%),
+    radial-gradient(ellipse 70% 50% at 50% 108%, rgba(16, 185, 129, 0.28), transparent 62%),
+    linear-gradient(132deg, rgba(6, 24, 48, 0.56) 0%, rgba(4, 34, 34, 0.5) 52%, rgba(7, 22, 46, 0.6) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(132, 255, 150, 0.65);
   box-shadow:
-    0 24px 60px -22px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(180, 255, 57, 0.12) inset,
-    inset 0 1px 0 rgba(236, 253, 245, 0.28);
+    0 30px 70px -20px rgba(0, 0, 0, 0.84),
+    0 0 48px -14px rgba(180, 255, 57, 0.38),
+    0 0 0 1px rgba(0, 229, 255, 0.18) inset,
+    inset 0 1px 0 rgba(245, 255, 250, 0.38);
 }
 
-/* Module identity: MatchPulse Analytics (translucent cyan telemetry) */
+/* Module identity: MatchPulse Analytics (vivid electric cyan) */
 .card-matchpulse {
   background:
-    radial-gradient(circle at 86% 8%, rgba(34, 211, 238, 0.16), transparent 42%),
-    radial-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
-    linear-gradient(160deg, rgba(7, 24, 46, 0.66) 0%, rgba(5, 18, 34, 0.74) 100%);
+    radial-gradient(circle at 86% 6%, rgba(0, 229, 255, 0.28), transparent 44%),
+    radial-gradient(rgba(0, 229, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(158deg, rgba(6, 26, 54, 0.66) 0%, rgba(4, 18, 38, 0.78) 100%);
   background-size: auto, 22px 22px, auto;
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid rgba(34, 211, 238, 0.46);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(0, 229, 255, 0.68);
   border-radius: 1rem;
   box-shadow:
-    0 18px 44px -18px rgba(6, 182, 212, 0.28),
-    inset 0 1px 0 rgba(165, 243, 252, 0.24);
+    0 24px 52px -18px rgba(0, 0, 0, 0.8),
+    0 0 38px -14px rgba(0, 229, 255, 0.55),
+    inset 0 1px 0 rgba(186, 248, 255, 0.34);
 }
 
-/* Module identity: BallVision Feed (translucent turf-slate broadcast timeline) */
+/* Module identity: BallVision Feed (neon emerald turf broadcast) */
 .card-ballvision {
   background:
-    radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.14), transparent 45%),
-    linear-gradient(170deg, rgba(7, 24, 38, 0.66) 0%, rgba(6, 19, 29, 0.74) 100%);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid rgba(52, 211, 153, 0.42);
+    radial-gradient(circle at 14% 0%, rgba(16, 230, 145, 0.24), transparent 45%),
+    linear-gradient(168deg, rgba(5, 28, 40, 0.66) 0%, rgba(4, 20, 30, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(52, 245, 168, 0.62);
   border-radius: 1rem;
   box-shadow:
-    0 16px 40px -18px rgba(16, 185, 129, 0.24),
-    inset 0 1px 0 rgba(167, 243, 208, 0.22);
+    0 22px 48px -18px rgba(0, 0, 0, 0.78),
+    0 0 34px -14px rgba(16, 215, 140, 0.48),
+    inset 0 1px 0 rgba(180, 255, 220, 0.3);
 }
 
-/* Module identity: PredictX Arena (translucent energetic midnight-indigo/lime arena) */
+/* Module identity: PredictX Arena (electric lime + stadium amber gold) */
 .card-predictx {
   background:
-    radial-gradient(circle at 88% 0%, rgba(180, 255, 57, 0.14), transparent 44%),
-    radial-gradient(circle at 0% 100%, rgba(251, 191, 36, 0.08), transparent 46%),
-    linear-gradient(160deg, rgba(14, 24, 50, 0.66) 0%, rgba(8, 20, 38, 0.74) 100%);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid rgba(163, 230, 53, 0.42);
+    radial-gradient(circle at 88% 0%, rgba(180, 255, 57, 0.26), transparent 44%),
+    radial-gradient(circle at 0% 100%, rgba(255, 184, 0, 0.18), transparent 48%),
+    linear-gradient(158deg, rgba(16, 24, 58, 0.66) 0%, rgba(9, 18, 42, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(180, 255, 57, 0.64);
   border-radius: 1rem;
   box-shadow:
-    0 18px 42px -18px rgba(163, 230, 53, 0.2),
-    inset 0 1px 0 rgba(217, 249, 157, 0.22);
+    0 24px 50px -18px rgba(0, 0, 0, 0.8),
+    0 0 36px -14px rgba(180, 255, 57, 0.42),
+    inset 0 1px 0 rgba(225, 255, 175, 0.3);
 }
 
-/* Module identity: Stadium Social (translucent vibrant fan stand) */
+/* Module identity: Stadium Social (vibrant sky-blue + coral energy) */
 .card-social {
   background:
-    radial-gradient(circle at 85% 5%, rgba(16, 185, 129, 0.12), transparent 45%),
-    radial-gradient(circle at 8% 95%, rgba(34, 211, 238, 0.12), transparent 45%),
-    linear-gradient(165deg, rgba(9, 26, 48, 0.66) 0%, rgba(6, 19, 36, 0.74) 100%);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+    radial-gradient(circle at 88% 4%, rgba(0, 229, 255, 0.22), transparent 46%),
+    radial-gradient(circle at 8% 96%, rgba(255, 62, 108, 0.15), transparent 46%),
+    linear-gradient(162deg, rgba(9, 28, 56, 0.66) 0%, rgba(7, 19, 40, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(56, 198, 255, 0.6);
   border-radius: 1rem;
   box-shadow:
-    0 16px 40px -18px rgba(14, 165, 233, 0.22),
-    inset 0 1px 0 rgba(186, 230, 253, 0.22);
+    0 22px 48px -18px rgba(0, 0, 0, 0.78),
+    0 0 34px -14px rgba(14, 185, 255, 0.4),
+    inset 0 1px 0 rgba(196, 238, 255, 0.3);
 }
 
-/* Module identity: Ask the Match AI (translucent teal-cyan intelligence suite) */
+/* Module identity: Ask the Match AI (luminous aqua-teal neural suite) */
 .card-askai {
   background:
-    radial-gradient(circle at 10% 0%, rgba(34, 211, 238, 0.18), transparent 42%),
-    radial-gradient(circle at 95% 100%, rgba(16, 185, 129, 0.16), transparent 46%),
-    linear-gradient(145deg, rgba(6, 27, 42, 0.66) 0%, rgba(7, 23, 44, 0.74) 100%);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid rgba(45, 212, 191, 0.46);
+    radial-gradient(circle at 8% 0%, rgba(0, 229, 255, 0.28), transparent 44%),
+    radial-gradient(circle at 96% 100%, rgba(180, 255, 57, 0.2), transparent 48%),
+    linear-gradient(142deg, rgba(4, 30, 48, 0.66) 0%, rgba(6, 22, 48, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(45, 240, 212, 0.66);
   border-radius: 1rem;
   box-shadow:
-    0 18px 44px -18px rgba(20, 184, 166, 0.28),
-    inset 0 1px 0 rgba(153, 246, 228, 0.24);
+    0 24px 52px -18px rgba(0, 0, 0, 0.8),
+    0 0 38px -14px rgba(20, 224, 196, 0.48),
+    inset 0 1px 0 rgba(175, 255, 242, 0.32);
 }
 
 .score-glow {
-  text-shadow: 0 0 28px rgba(180, 255, 57, 0.26), 0 4px 18px rgba(0, 0, 0, 0.65);
+  text-shadow:
+    0 0 36px rgba(180, 255, 57, 0.4),
+    0 0 14px rgba(0, 229, 255, 0.22),
+    0 4px 20px rgba(0, 0, 0, 0.78);
 }
 
 .stadium-scroll::-webkit-scrollbar {
@@ -186,14 +306,14 @@
 }
 
 .stadium-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.2);
+  background: rgba(15, 23, 42, 0.22);
 }
 
 .stadium-scroll::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.36);
+  background: rgba(0, 229, 255, 0.48);
   border-radius: 9999px;
 }
 
 .stadium-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(180, 255, 57, 0.6);
+  background: rgba(180, 255, 57, 0.78);
 }

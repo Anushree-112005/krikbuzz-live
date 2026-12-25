@@ -5,6 +5,8 @@ import type { AskMatchResponse } from "../../types/api";
 
 interface AskMatchPanelProps {
   matchId: string;
+  target?: number | null;
+  battingTeam?: string | null;
 }
 
 interface QaItem {
@@ -12,14 +14,13 @@ interface QaItem {
   response: AskMatchResponse;
 }
 
-const SUGGESTED_QUESTIONS = [
-  "What is the current run rate?",
-  "Who is the top scorer so far?",
-  "What does MatchPulse momentum show?",
-  "How many extras have been conceded?",
-];
-
-export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
+export function AskMatchPanel({ matchId, target = null, battingTeam = null }: AskMatchPanelProps) {
+  const suggestedQuestions = [
+    target !== null ? "What is the required run rate?" : "What is the current run rate?",
+    battingTeam ? `Who is the top scorer for ${battingTeam}?` : "Who is the top scorer so far?",
+    "What does MatchPulse momentum show?",
+    "How many extras have been conceded?",
+  ];
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +70,7 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
 
       {/* Suggested prompts */}
       <div className="mt-4 flex flex-wrap gap-2">
-        {SUGGESTED_QUESTIONS.map((q) => (
+        {suggestedQuestions.map((q) => (
           <button
             key={q}
             type="button"

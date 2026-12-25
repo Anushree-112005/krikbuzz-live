@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { Activity, Info, Sparkles } from "lucide-react";
 import { momentumToneClass } from "../../lib/format";
+import { OverPulseStrip } from "./OverPulseStrip";
 import type { MatchAnalyticsResponse } from "../../types/api";
 
 interface MatchPulsePanelProps {
@@ -38,13 +39,13 @@ export function MatchPulsePanel({ analytics }: MatchPulsePanelProps) {
 
   return (
     <section className="card-matchpulse overflow-hidden p-5 sm:p-6" aria-label="MatchPulse analytics">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-300/45 bg-cyan-400/15 text-cyan-300 shadow-md shadow-cyan-400/20">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-300/45 bg-cyan-400/15 text-cyan-300 shadow-md shadow-cyan-400/20">
               <Activity className="h-5 w-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-extrabold tracking-tight text-[#f8faf4]">
                   MatchPulse Momentum
@@ -53,15 +54,15 @@ export function MatchPulsePanel({ analytics }: MatchPulsePanelProps) {
                   Unofficial Index
                 </span>
               </div>
-              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-cyan-100/70">
-                <Info className="h-3.5 w-3.5 shrink-0 text-cyan-400/80" />
-                {pulse.disclaimer}
+              <p className="mt-0.5 inline-flex items-start gap-1.5 text-xs text-cyan-100/75">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400/80" />
+                <span>{pulse.disclaimer}</span>
               </p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-cyan-400/30 bg-[#071a2d]/80 px-4 py-2 text-right shadow-inner shadow-cyan-400/10">
+        <div className="shrink-0 rounded-xl border border-cyan-400/35 bg-[#071a2d]/85 px-4 py-2 text-right shadow-inner shadow-cyan-400/10">
           <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-200/80">
             Current Swing
           </p>
@@ -180,6 +181,9 @@ export function MatchPulsePanel({ analytics }: MatchPulsePanelProps) {
           </ResponsiveContainer>
         )}
       </div>
+
+      {/* Over-by-over real bucket heatmap linking MatchPulse to PredictX */}
+      <OverPulseStrip overs={pulse.over_summary} />
 
       {/* Explainable Turning Points */}
       <div className="mt-5">

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { Flame, MapPin, Trophy, Zap } from "lucide-react";
-import { badgeStyleClasses, momentumToneClass } from "../../lib/format";
+import { Flame, MapPin, Trophy } from "lucide-react";
+import { badgeStyleClasses } from "../../lib/format";
+import { PulsePressureDial } from "./PulsePressureDial";
 import type { MatchAnalyticsResponse, MatchSummary } from "../../types/api";
 
 interface ScoreHeroProps {
@@ -48,15 +49,18 @@ export function ScoreHero({ match, analytics }: ScoreHeroProps) {
   const runs = analytics?.runs ?? match?.score?.runs ?? 0;
   const wickets = analytics?.wickets ?? match?.score?.wickets ?? 0;
   const overs = analytics?.overs ?? match?.score?.overs ?? "0.0";
-  const crr = analytics?.crr ?? match?.score?.crr ?? 0;
-  const rrr = analytics?.rrr ?? match?.score?.rrr ?? null;
-  const target = analytics?.target ?? match?.target ?? null;
-  const status = analytics?.status ?? match?.status ?? "scheduled";
-  const innings = analytics?.innings ?? match?.current_innings ?? 1;
-  const resultText = analytics?.result_text ?? match?.result_text ?? null;
+  const crr = analytics ? analytics.crr : (match?.score?.crr ?? 0);
+  const rrr = analytics ? analytics.rrr : (match?.score?.rrr ?? null);
+  const target = analytics ? analytics.target : (match?.target ?? null);
+  const status = analytics ? analytics.status : (match?.status ?? "scheduled");
+  const innings = analytics ? analytics.innings : (match?.current_innings ?? 1);
+  const resultText = analytics ? analytics.result_text : (match?.result_text ?? null);
   const recentBalls = analytics?.recent_balls ?? match?.score?.recent_balls ?? [];
-  const oversLimit = match?.overs_limit ?? 20;
-  const progressPct = Math.min(100, Math.round(((analytics?.legal_balls ?? 0) / Math.max(1, oversLimit * 6)) * 100));
+  const oversLimit = match?.overs_limit ?? null;
+  const progressPct =
+    oversLimit && oversLimit > 0
+      ? Math.min(100, Math.round(((analytics?.legal_balls ?? 0) / (oversLimit * 6)) * 100))
+      : 0;
 
   const activeBatters = analytics?.batting_card.filter((b) => b.is_batting) ?? [];
   const currentBowler =
@@ -101,7 +105,8 @@ export function ScoreHero({ match, analytics }: ScoreHeroProps) {
               {status.replace("_", " ")}
             </span>
             <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-medium text-emerald-100/90">
-              Innings {innings} • {oversLimit} Overs
+              Innings {innings}
+              {oversLimit !== null ? ` • ${oversLimit} Overs` : ""}
             </span>
             {match?.is_demo && (
               <span className="inline-flex items-center gap-1 rounded-full border border-lime-400/35 bg-lime-400/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime-200">
@@ -215,21 +220,10 @@ export function ScoreHero({ match, analytics }: ScoreHeroProps) {
                 {rrr !== null ? rrr.toFixed(2) : analytics?.extras.total ?? "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-lime-400/30 bg-[#071a29]/75 p-3.5 shadow-inner shadow-lime-400/10 backdrop-blur-sm">
-              <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-lime-200/85">
-                <Zap className="h-3 w-3 text-lime-300" />
-                Pulse
-              </p>
-              <p
-                className={`mt-1 font-mono text-2xl font-extrabold tabular-nums ${momentumToneClass(
-                  pulse?.current_momentum ?? 0,
-                )}`}
-              >
-                {pulse
-                  ? `${pulse.current_momentum >= 0 ? "+" : ""}${pulse.current_momentum.toFixed(0)}`
-                  : "—"}
-              </p>
-            </div>
+            <PulsePressureDial
+              momentum={pulse?.current_momentum ?? 0}
+              label={pulse?.momentum_label ?? "Balanced"}
+            />
           </div>
         </div>
 

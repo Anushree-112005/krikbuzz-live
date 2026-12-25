@@ -7,12 +7,14 @@ import type {
   BallRecord,
   LeaderboardResponse,
   MatchAnalyticsResponse,
+  MatchSummary,
   PredictionBucket,
   PredictionRecord,
 } from "../../types/api";
 
 interface PredictXPanelProps {
   matchId: string;
+  match?: MatchSummary | null;
   analytics: MatchAnalyticsResponse | null;
   balls: BallRecord[];
   scoringVersion: number;
@@ -26,6 +28,7 @@ const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> =
 
 export function PredictXPanel({
   matchId,
+  match = null,
   analytics,
   balls,
   scoringVersion,
@@ -37,8 +40,8 @@ export function PredictXPanel({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const currentInnings = analytics?.innings ?? 1;
-  const oversLimit = 20;
+  const currentInnings = analytics?.innings ?? match?.current_innings ?? 1;
+  const oversLimit = match?.overs_limit ?? null;
   const nextOpenOver = useMemo(() => {
     const legalBalls = analytics?.legal_balls ?? 0;
     const currentZeroOver = Math.floor(legalBalls / 6);
@@ -46,8 +49,8 @@ export function PredictXPanel({
       legalBalls > currentZeroOver * 6 ||
       balls.some((b) => b.innings === currentInnings && b.over_number === currentZeroOver);
     const candidate = currentOverStarted ? currentZeroOver + 2 : currentZeroOver + 1;
-    return Math.min(oversLimit, candidate);
-  }, [analytics?.legal_balls, balls, currentInnings]);
+    return oversLimit !== null ? Math.min(oversLimit, candidate) : candidate;
+  }, [analytics?.legal_balls, balls, currentInnings, oversLimit]);
 
   const isTargetLocked = useMemo(() => {
     if (!analytics || analytics.status === "completed") return true;
